@@ -1,0 +1,872 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Case Tracker Dashboard</title>
+  
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+  
+  <style>
+    :root {
+      --bg-primary: #09090b;
+      --bg-secondary: #18181b;
+      --bg-card: #1c1c21;
+      --bg-card-hover: #27272a;
+      
+      --text-primary: #fafafa;
+      --text-secondary: #a1a1aa;
+      --text-muted: #71717a;
+      
+      --border-subtle: rgba(255, 255, 255, 0.08);
+      --border-focus: rgba(239, 68, 68, 0.5);
+      
+      --priority-extreme: #dc2626;
+      --priority-high: #f97316;
+      --priority-medium: #eab308;
+      --priority-low: #22c55e;
+      
+      --status-active: #3b82f6;
+      --status-pending: #f59e0b;
+      --status-closed: #6b7280;
+      --status-invoice: #8b5cf6;
+      
+      --font-sans: 'Geist', system-ui, -apple-system, sans-serif;
+      --font-mono: 'Geist Mono', monospace;
+      
+      --radius-sm: 6px;
+      --radius-md: 10px;
+      --radius-lg: 14px;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      min-height: 100vh;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Background */
+    .bg-grid {
+      position: fixed;
+      inset: 0;
+      background-image: 
+        linear-gradient(rgba(255,255,255,0.02) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.02) 1px, transparent 1px);
+      background-size: 60px 60px;
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .bg-glow {
+      position: fixed;
+      top: -50%;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 150%;
+      height: 100%;
+      background: radial-gradient(ellipse at center, rgba(220, 38, 38, 0.08) 0%, transparent 60%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    /* Layout */
+    .container {
+      position: relative;
+      z-index: 1;
+      max-width: 1400px;
+      margin: 0 auto;
+      padding: 32px 24px 80px;
+    }
+
+    /* Header */
+    .header {
+      margin-bottom: 40px;
+    }
+
+    .header__top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 8px;
+    }
+
+    .header__badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      background: rgba(220, 38, 38, 0.1);
+      border: 1px solid rgba(220, 38, 38, 0.2);
+      border-radius: 100px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--priority-extreme);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .header__badge-dot {
+      width: 6px;
+      height: 6px;
+      background: var(--priority-extreme);
+      border-radius: 50%;
+      animation: pulse 2s ease-in-out infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+
+    .header__title {
+      font-size: 32px;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      color: var(--text-primary);
+    }
+
+    .header__subtitle {
+      font-size: 15px;
+      color: var(--text-muted);
+    }
+
+    /* Stats */
+    .stats {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+      gap: 12px;
+      margin-bottom: 32px;
+    }
+
+    .stat {
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-md);
+      padding: 16px;
+      transition: all 0.2s ease;
+    }
+
+    .stat:hover {
+      border-color: var(--border-focus);
+      transform: translateY(-1px);
+    }
+
+    .stat__label {
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 4px;
+    }
+
+    .stat__value {
+      font-family: var(--font-mono);
+      font-size: 28px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .stat__value--extreme { color: var(--priority-extreme); }
+    .stat__value--high { color: var(--priority-high); }
+
+    /* Filters */
+    .filters {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 24px;
+    }
+
+    .filter-btn {
+      padding: 8px 16px;
+      background: transparent;
+      border: 1px solid var(--border-subtle);
+      border-radius: 100px;
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all 0.2s ease;
+    }
+
+    .filter-btn:hover {
+      background: var(--bg-card);
+      color: var(--text-primary);
+    }
+
+    .filter-btn--active {
+      background: var(--text-primary);
+      border-color: var(--text-primary);
+      color: var(--bg-primary);
+    }
+
+    /* Cases Grid */
+    .cases-grid {
+      display: grid;
+      gap: 16px;
+    }
+
+    .case-card {
+      display: grid;
+      grid-template-columns: 80px 1fr auto;
+      gap: 20px;
+      align-items: start;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      transition: all 0.2s ease;
+      animation: fadeIn 0.4s ease-out both;
+    }
+
+    .case-card:hover {
+      background: var(--bg-card);
+      border-color: rgba(220, 38, 38, 0.3);
+      transform: translateX(4px);
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .case-card:nth-child(1) { animation-delay: 0.05s; }
+    .case-card:nth-child(2) { animation-delay: 0.1s; }
+    .case-card:nth-child(3) { animation-delay: 0.15s; }
+    .case-card:nth-child(4) { animation-delay: 0.2s; }
+    .case-card:nth-child(5) { animation-delay: 0.25s; }
+
+    /* Priority border accent */
+    .case-card--extreme {
+      border-left: 3px solid var(--priority-extreme);
+    }
+    .case-card--high {
+      border-left: 3px solid var(--priority-high);
+    }
+    .case-card--medium {
+      border-left: 3px solid var(--priority-medium);
+    }
+
+    /* Photo */
+    .case-photo {
+      width: 80px;
+      height: 80px;
+      border-radius: var(--radius-md);
+      background: var(--bg-card);
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .case-photo img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    .case-photo__placeholder {
+      font-size: 28px;
+      color: var(--text-muted);
+    }
+
+    /* Case Info */
+    .case-info {
+      min-width: 0;
+    }
+
+    .case-info__header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 8px;
+      flex-wrap: wrap;
+    }
+
+    .case-info__name {
+      font-size: 18px;
+      font-weight: 600;
+      color: var(--text-primary);
+    }
+
+    .case-info__badges {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      display: inline-block;
+      padding: 3px 10px;
+      border-radius: 100px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+    }
+
+    .badge--extreme {
+      background: rgba(220, 38, 38, 0.15);
+      color: var(--priority-extreme);
+    }
+    .badge--high {
+      background: rgba(249, 115, 22, 0.15);
+      color: var(--priority-high);
+    }
+    .badge--medium {
+      background: rgba(234, 179, 8, 0.15);
+      color: var(--priority-medium);
+    }
+    .badge--low {
+      background: rgba(34, 197, 94, 0.15);
+      color: var(--priority-low);
+    }
+
+    .badge--type {
+      background: rgba(59, 130, 246, 0.15);
+      color: var(--status-active);
+    }
+
+    .badge--status {
+      background: rgba(139, 92, 246, 0.15);
+      color: var(--status-invoice);
+    }
+
+    .case-info__meta {
+      display: flex;
+      gap: 16px;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+
+    .case-info__meta-item {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      color: var(--text-secondary);
+    }
+
+    .case-info__meta-item svg {
+      width: 14px;
+      height: 14px;
+      opacity: 0.7;
+    }
+
+    .case-info__details {
+      font-size: 14px;
+      color: var(--text-muted);
+      line-height: 1.6;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+
+    /* Actions */
+    .case-actions {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      align-items: flex-end;
+    }
+
+    .case-actions__btn {
+      padding: 8px 16px;
+      background: var(--bg-card);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-sm);
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--text-secondary);
+      cursor: pointer;
+      transition: all 0.2s ease;
+      white-space: nowrap;
+    }
+
+    .case-actions__btn:hover {
+      background: var(--bg-card-hover);
+      color: var(--text-primary);
+    }
+
+    /* Loading */
+    .loading {
+      text-align: center;
+      padding: 60px;
+    }
+
+    .loading__spinner {
+      width: 32px;
+      height: 32px;
+      border: 2px solid var(--border-subtle);
+      border-top-color: var(--priority-extreme);
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin: 0 auto 16px;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* Empty State */
+    .empty-state {
+      text-align: center;
+      padding: 60px 24px;
+      background: var(--bg-card);
+      border: 1px dashed var(--border-subtle);
+      border-radius: var(--radius-lg);
+    }
+
+    .empty-state__icon {
+      font-size: 40px;
+      margin-bottom: 12px;
+    }
+
+    .empty-state__title {
+      font-size: 18px;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .empty-state__text {
+      color: var(--text-muted);
+      font-size: 14px;
+    }
+
+    /* Modal */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.8);
+      backdrop-filter: blur(4px);
+      z-index: 100;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+    }
+
+    .modal-overlay--active {
+      display: flex;
+    }
+
+    .modal {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-subtle);
+      border-radius: var(--radius-lg);
+      max-width: 600px;
+      width: 100%;
+      max-height: 80vh;
+      overflow-y: auto;
+      animation: modalIn 0.2s ease-out;
+    }
+
+    @keyframes modalIn {
+      from { opacity: 0; transform: scale(0.95); }
+      to { opacity: 1; transform: scale(1); }
+    }
+
+    .modal__header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 20px 24px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .modal__title {
+      font-size: 18px;
+      font-weight: 600;
+    }
+
+    .modal__close {
+      width: 32px;
+      height: 32px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: transparent;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      border-radius: var(--radius-sm);
+      transition: all 0.2s ease;
+    }
+
+    .modal__close:hover {
+      background: var(--bg-card);
+      color: var(--text-primary);
+    }
+
+    .modal__body {
+      padding: 24px;
+    }
+
+    .modal__details {
+      font-size: 14px;
+      color: var(--text-secondary);
+      line-height: 1.8;
+      white-space: pre-wrap;
+    }
+
+    /* Footer */
+    .footer {
+      text-align: center;
+      margin-top: 48px;
+      padding-top: 24px;
+      border-top: 1px solid var(--border-subtle);
+    }
+
+    .footer__text {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    /* Responsive */
+    @media (max-width: 768px) {
+      .case-card {
+        grid-template-columns: 60px 1fr;
+        grid-template-rows: auto auto;
+      }
+
+      .case-photo {
+        width: 60px;
+        height: 60px;
+      }
+
+      .case-actions {
+        grid-column: 1 / -1;
+        flex-direction: row;
+        justify-content: flex-start;
+      }
+
+      .header__top {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 12px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="bg-grid"></div>
+  <div class="bg-glow"></div>
+
+  <div class="container">
+    <!-- Header -->
+    <header class="header">
+      <div class="header__top">
+        <div>
+          <h1 class="header__title">Case Tracker</h1>
+          <p class="header__subtitle">Active investigations and case management</p>
+        </div>
+        <div class="header__badge">
+          <span class="header__badge-dot"></span>
+          Live Database
+        </div>
+      </div>
+    </header>
+
+    <!-- Stats -->
+    <div class="stats" id="stats">
+      <div class="stat">
+        <div class="stat__label">Total Cases</div>
+        <div class="stat__value" id="statTotal">--</div>
+      </div>
+      <div class="stat">
+        <div class="stat__label">Extreme Priority</div>
+        <div class="stat__value stat__value--extreme" id="statExtreme">--</div>
+      </div>
+      <div class="stat">
+        <div class="stat__label">High Priority</div>
+        <div class="stat__value stat__value--high" id="statHigh">--</div>
+      </div>
+      <div class="stat">
+        <div class="stat__label">States Covered</div>
+        <div class="stat__value" id="statStates">--</div>
+      </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="filters" id="filters">
+      <button class="filter-btn filter-btn--active" data-filter="all">All Cases</button>
+      <button class="filter-btn" data-filter="EXTREME">Extreme</button>
+      <button class="filter-btn" data-filter="High">High Priority</button>
+      <button class="filter-btn" data-filter="Homicide">Homicide</button>
+      <button class="filter-btn" data-filter="Active Shooting">Active Shooting</button>
+    </div>
+
+    <!-- Cases Grid -->
+    <div class="cases-grid" id="casesGrid">
+      <div class="loading">
+        <div class="loading__spinner"></div>
+        <p>Loading cases...</p>
+      </div>
+    </div>
+
+    <!-- Footer -->
+    <footer class="footer">
+      <p class="footer__text">Last synced: <span id="lastSync">--</span></p>
+    </footer>
+  </div>
+
+  <!-- Detail Modal -->
+  <div class="modal-overlay" id="modalOverlay">
+    <div class="modal">
+      <div class="modal__header">
+        <h2 class="modal__title" id="modalTitle">Case Details</h2>
+        <button class="modal__close" onclick="closeModal()">✕</button>
+      </div>
+      <div class="modal__body">
+        <div class="modal__details" id="modalDetails"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  
+  <script>
+    // ============================================
+    // SUPABASE CONFIGURATION
+    // ============================================
+    const SUPABASE_URL = 'https://fqwefnisbtgorzamcdrn.supabase.co';
+    const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImZxd2VmbmlzYnRnb3J6YW1jZHJuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3Njg0MDY2OTgsImV4cCI6MjA4Mzk4MjY5OH0.cN83K4dOjjMPNWObEJj-6swC_JrG1xN_dZW8wLRk9Gs';
+    const TABLE_NAME = 'cases';
+
+    const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+
+    // ============================================
+    // STATE
+    // ============================================
+    let casesData = [];
+    let currentFilter = 'all';
+
+    // ============================================
+    // DOM ELEMENTS
+    // ============================================
+    const casesGrid = document.getElementById('casesGrid');
+    const filters = document.getElementById('filters');
+    const modalOverlay = document.getElementById('modalOverlay');
+    const modalTitle = document.getElementById('modalTitle');
+    const modalDetails = document.getElementById('modalDetails');
+
+    // ============================================
+    // UTILITY FUNCTIONS
+    // ============================================
+    function getPriorityClass(priority) {
+      const p = (priority || '').toUpperCase();
+      if (p === 'EXTREME') return 'extreme';
+      if (p === 'HIGH') return 'high';
+      if (p === 'MEDIUM') return 'medium';
+      return 'low';
+    }
+
+    function truncateText(text, maxLength = 150) {
+      if (!text) return '';
+      return text.length > maxLength ? text.substring(0, maxLength) + '...' : text;
+    }
+
+    // ============================================
+    // RENDER FUNCTIONS
+    // ============================================
+    function renderStats() {
+      document.getElementById('statTotal').textContent = casesData.length;
+      document.getElementById('statExtreme').textContent = casesData.filter(c => 
+        (c.case_priority || '').toUpperCase() === 'EXTREME'
+      ).length;
+      document.getElementById('statHigh').textContent = casesData.filter(c => 
+        (c.case_priority || '').toUpperCase() === 'HIGH'
+      ).length;
+      
+      const uniqueStates = new Set(casesData.map(c => c.state).filter(Boolean));
+      document.getElementById('statStates').textContent = uniqueStates.size;
+    }
+
+    function renderCases() {
+      let filteredCases = casesData;
+
+      if (currentFilter !== 'all') {
+        filteredCases = casesData.filter(c => 
+          (c.case_priority || '').toUpperCase() === currentFilter.toUpperCase() ||
+          (c.case_type || '').toLowerCase() === currentFilter.toLowerCase()
+        );
+      }
+
+      if (filteredCases.length === 0) {
+        casesGrid.innerHTML = `
+          <div class="empty-state">
+            <div class="empty-state__icon">📁</div>
+            <h3 class="empty-state__title">No cases found</h3>
+            <p class="empty-state__text">No cases match the current filter</p>
+          </div>
+        `;
+        return;
+      }
+
+      // Sort by priority (EXTREME first)
+      const priorityOrder = { 'EXTREME': 0, 'HIGH': 1, 'MEDIUM': 2, 'LOW': 3 };
+      filteredCases.sort((a, b) => {
+        const aPriority = priorityOrder[(a.case_priority || '').toUpperCase()] ?? 4;
+        const bPriority = priorityOrder[(b.case_priority || '').toUpperCase()] ?? 4;
+        return aPriority - bPriority;
+      });
+
+      casesGrid.innerHTML = filteredCases.map((c, index) => {
+        const priorityClass = getPriorityClass(c.case_priority);
+        const photoUrl = c.suspect_photo_url;
+        
+        return `
+          <div class="case-card case-card--${priorityClass}" style="animation-delay: ${index * 0.05}s">
+            <div class="case-photo">
+              ${photoUrl 
+                ? `<img src="${photoUrl}" alt="${c.suspect_name}" onerror="this.parentElement.innerHTML='<span class=\\'case-photo__placeholder\\'>👤</span>'">`
+                : `<span class="case-photo__placeholder">👤</span>`
+              }
+            </div>
+            
+            <div class="case-info">
+              <div class="case-info__header">
+                <span class="case-info__name">${c.suspect_name || 'Unknown'}</span>
+                <div class="case-info__badges">
+                  ${c.case_priority ? `<span class="badge badge--${priorityClass}">${c.case_priority}</span>` : ''}
+                  ${c.case_type ? `<span class="badge badge--type">${c.case_type}</span>` : ''}
+                  ${c.status ? `<span class="badge badge--status">${c.status}</span>` : ''}
+                </div>
+              </div>
+              
+              <div class="case-info__meta">
+                ${c.state ? `
+                  <span class="case-info__meta-item">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0z" />
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 11a3 3 0 11-6 0 3 3 0 016 0z" />
+                    </svg>
+                    ${c.state}
+                  </span>
+                ` : ''}
+                ${c.police_departments ? `
+                  <span class="case-info__meta-item">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                      <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4" />
+                    </svg>
+                    ${c.police_departments}
+                  </span>
+                ` : ''}
+              </div>
+              
+              <p class="case-info__details">${truncateText(c.case_details, 180)}</p>
+            </div>
+            
+            <div class="case-actions">
+              <button class="case-actions__btn" onclick="viewDetails(${c.id})">View Details</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      document.getElementById('lastSync').textContent = new Date().toLocaleString();
+    }
+
+    // ============================================
+    // MODAL
+    // ============================================
+    function viewDetails(id) {
+      const caseItem = casesData.find(c => c.id === id);
+      if (!caseItem) return;
+
+      modalTitle.textContent = caseItem.suspect_name || 'Case Details';
+      modalDetails.textContent = caseItem.case_details || 'No details available.';
+      modalOverlay.classList.add('modal-overlay--active');
+    }
+
+    function closeModal() {
+      modalOverlay.classList.remove('modal-overlay--active');
+    }
+
+    modalOverlay.addEventListener('click', (e) => {
+      if (e.target === modalOverlay) closeModal();
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') closeModal();
+    });
+
+    // ============================================
+    // DATA FETCHING
+    // ============================================
+    async function fetchCases() {
+      try {
+        const { data, error } = await db
+          .from(TABLE_NAME)
+          .select('*')
+          .order('created_at', { ascending: false });
+
+        if (error) throw error;
+
+        casesData = data || [];
+        renderStats();
+        renderCases();
+
+      } catch (error) {
+        console.error('Error fetching cases:', error);
+        casesGrid.innerHTML = `
+          <div class="empty-state">
+            <div class="empty-state__icon">⚠️</div>
+            <h3 class="empty-state__title">Connection Error</h3>
+            <p class="empty-state__text">${error.message || 'Could not connect to database. Make sure the table exists.'}</p>
+          </div>
+        `;
+      }
+    }
+
+    // ============================================
+    // REAL-TIME SUBSCRIPTION
+    // ============================================
+    function subscribeToChanges() {
+      db
+        .channel('cases_changes')
+        .on('postgres_changes', { event: '*', schema: 'public', table: TABLE_NAME }, () => {
+          fetchCases();
+        })
+        .subscribe();
+    }
+
+    // ============================================
+    // EVENT HANDLERS
+    // ============================================
+    filters.addEventListener('click', (e) => {
+      if (e.target.classList.contains('filter-btn')) {
+        filters.querySelectorAll('.filter-btn').forEach(btn => btn.classList.remove('filter-btn--active'));
+        e.target.classList.add('filter-btn--active');
+        currentFilter = e.target.dataset.filter;
+        renderCases();
+      }
+    });
+
+    // ============================================
+    // INITIALIZE
+    // ============================================
+    document.addEventListener('DOMContentLoaded', () => {
+      fetchCases();
+      subscribeToChanges();
+      setInterval(fetchCases, 60000); // Refresh every minute
+    });
+  </script>
+</body>
+</html>
